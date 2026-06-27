@@ -8,6 +8,11 @@ x-logging:
 services:
   server:
     image: judge0/judge0:latest
+    environment:
+      DATABASE_URL: postgres://judge0:judge0password@db:5432/judge0
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: "yourStrongPassword"
     volumes:
       - ./judge0.conf:/judge0.conf:ro
     ports:
@@ -15,19 +20,33 @@ services:
     privileged: true
     <<: *default-logging
     restart: always
+    depends_on:
+      - db
+      - redis
 
   worker:
     image: judge0/judge0:latest
+    environment:
+      DATABASE_URL: postgres://judge0:judge0password@db:5432/judge0
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: "yourStrongPassword"
     command: ["./scripts/workers"]
     volumes:
       - ./judge0.conf:/judge0.conf:ro
     privileged: true
     <<: *default-logging
     restart: always
+    depends_on:
+      - db
+      - redis
 
   db:
     image: postgres:16.2
-    env_file: judge0.conf
+    environment:
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: judge0password
+      POSTGRES_DB: judge0
     volumes:
       - data:/var/lib/postgresql/data/
     <<: *default-logging
@@ -35,11 +54,7 @@ services:
 
   redis:
     image: redis:7.2.4
-    command: [
-      "bash", "-c",
-      'docker-entrypoint.sh --appendonly no --requirepass "$$REDIS_PASSWORD"'
-    ]
-    env_file: judge0.conf
+    command: ["redis-server", "--appendonly", "no", "--requirepass", "yourStrongPassword"]
     <<: *default-logging
     restart: always
 
